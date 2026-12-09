@@ -1,0 +1,25 @@
+namespace: mengi
+name: cloud
+version: 0.1.0
+readme: README.md
+authors:
+  - Mengi Cloud <support@mengi.cloud>
+description: Manage Mengi Cloud clusters, managed databases, secrets and deployments from Ansible.
+license:
+  - GPL-3.0-or-later
+tags:
+  - mengi
+  - kubernetes
+  - cloud
+  - deployment
+dependencies: {}
+repository: https://github.com/MengiCloud/ansible-collection-cloud
+documentation: https://docs.mengi.cloud/ansible/
+homepage: https://mengi.cloud
+issues: https://github.com/MengiCloud/ansible-collection-cloud/issues
+build_ignore:
+  - tests/output
+  - dist
+  - '*.tar.gz'
+  - .github
+  - .gitignore

@@ -1,0 +1,14 @@
+---
+requires_ansible: ">=2.15.0"
+# module_defaults for every module at once:
+#   module_defaults:
+#     group/mengi.cloud.mengi:
+#       api_url: ...
+action_groups:
+  mengi:
+    - mengi_cluster
+    - mengi_cluster_info
+    - mengi_database
+    - mengi_deployment
+    - mengi_deployment_info
+    - mengi_secret

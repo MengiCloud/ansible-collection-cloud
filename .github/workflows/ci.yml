@@ -1,0 +1,81 @@
+name: CI
+
+# ansible-test sanity and units on the oldest and newest supported
+# ansible-core. On a tag v<version>, the same tests, then the collection is
+# built and published to Ansible Galaxy as mengi.cloud <version>; the tag
+# must match the version in galaxy.yml.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # 2.15's ansible-test runs units with pytest-forked, which pytest 9 breaks.
+          - {ansible: '2.15.13', python: '3.11', pytest: 'pytest<9'}
+          - {ansible: '2.16.20', python: '3.12', pytest: 'pytest'}
+          - {ansible: '2.20.12', python: '3.14', pytest: 'pytest'}
+          - {ansible: '2.22.1', python: '3.14', pytest: 'pytest'}
+    defaults:
+      run:
+        # ansible-test needs the collection at ansible_collections/<namespace>/<name>.
+        working-directory: ansible_collections/mengi/cloud
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: ansible_collections/mengi/cloud
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install --no-cache-dir "ansible-core==${{ matrix.ansible }}" "${{ matrix.pytest }}" pytest-xdist pytest-mock pytest-forked
+      - name: Sanity
+        run: ansible-test sanity --venv --python "${{ matrix.python }}" --color no
+      - name: Units
+        run: ansible-test units --python "${{ matrix.python }}" --color no
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    environment: galaxy
+    defaults:
+      run:
+        working-directory: ansible_collections/mengi/cloud
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: ansible_collections/mengi/cloud
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - run: pip install --no-cache-dir "ansible-core==2.22.1"
+      - name: Check the tag names galaxy.yml's version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(python -c "import yaml; print(yaml.safe_load(open('galaxy.yml'))['version'])")
+          if [ "v${version}" != "${TAG}" ]; then
+            echo "tag ${TAG} does not match galaxy.yml version ${version}" >&2
+            exit 1
+          fi
+      - name: Build and publish
+        env:
+          GALAXY_API_KEY: ${{ secrets.GALAXY_API_KEY }}
+        run: |
+          ansible-galaxy collection build --output-path dist
+          ansible-galaxy collection publish dist/mengi-cloud-*.tar.gz --api-key "${GALAXY_API_KEY}"
