@@ -2,7 +2,7 @@
 
 This collection follows [semantic versioning](https://semver.org).
 
-## Unreleased
+## 0.2.0
 
 - `mengi_deployment` takes `custom_domain_target`, the IP address a custom
   domain's DNS record points at.
