@@ -299,6 +299,8 @@ def test_api_refusal_is_the_failure_message():
     (dict(command=[], args=[], additional_ports=[], health_checks={}, custom_domain=''), dict()),
     (dict(additional_ports=[{'port': 9000, 'name': None}]), dict(additional_ports=[{'port': 9000}])),
     (dict(custom_domain=' erp.example.com '), dict(custom_domain='erp.example.com')),
+    (dict(custom_domain='erp.example.com', custom_domain_target=' 203.0.113.7 '),
+     dict(custom_domain='erp.example.com', custom_domain_target='203.0.113.7')),
 ])
 def test_settings_match_the_form_the_api_stores_them_in(given, stored):
     config = dict(live()['config'], **stored)
