@@ -140,6 +140,12 @@ options:
   custom_domain:
     description: A domain of the customer's own that the deployment is served at.
     type: str
+  custom_domain_target:
+    description:
+      - The IP address the custom domain's DNS record points at, when that is not the
+        cluster's ingress address, such as a public address a firewall forwards to a
+        private-ingress cluster. Needs O(custom_domain).
+    type: str
   storage_size_gb:
     description: Used only when creating the deployment.
     type: int
@@ -230,13 +236,15 @@ from ansible_collections.mengi.cloud.plugins.module_utils.mengi import (
 IMMUTABLE_FIELDS = ('cluster_id', 'deployment_type', 'app_type', 'container_port')
 PATCHABLE_FIELDS = (
     'cpu_request', 'memory_request_mb', 'replicas', 'image_update_strategy', 'image_update_constraint',
-    'image_allow_tags', 'image_ignore_tags', 'custom_domain', 'custom_values_yaml', 'helm_chart_version',
+    'image_allow_tags', 'image_ignore_tags', 'custom_domain', 'custom_domain_target', 'custom_values_yaml',
+    'helm_chart_version',
     'environment_variables', 'failover_health_route', 'additional_ports', 'command', 'args', 'volumes',
     'run_as_uid', 'health_checks',
 )
 # The create request does not take these; they follow in a patch.
 PATCH_ONLY_FIELDS = (
     'image_update_strategy', 'image_update_constraint', 'image_allow_tags', 'image_ignore_tags', 'custom_domain',
+    'custom_domain_target',
 )
 CREATE_ONLY_FIELDS = (
     'deployment_type', 'app_type', 'container_port', 'docker_image', 'helm_repo_url', 'helm_chart_name',
@@ -297,7 +305,7 @@ def as_stored(field, value):
     """The value as the API stores it: an empty list, object or text clears
     the setting, a custom domain is stripped, unset keys are dropped and
     defaults filled in."""
-    if field == 'custom_domain':
+    if field in ('custom_domain', 'custom_domain_target'):
         value = value.strip()
     elif field == 'additional_ports':
         value = [without_none(port) for port in value]
@@ -306,7 +314,7 @@ def as_stored(field, value):
                      for kind, probe in value.items() if probe is not None)
     elif field == 'volumes':
         return [dict({'sizeGb': 10, 'purpose': None}, **volume) for volume in value]
-    if field in ('custom_domain', 'additional_ports', 'health_checks', 'command', 'args'):
+    if field in ('custom_domain', 'custom_domain_target', 'additional_ports', 'health_checks', 'command', 'args'):
         return value or None
     return value
 
@@ -457,6 +465,7 @@ def main():
             image_allow_tags=dict(type='str'),
             image_ignore_tags=dict(type='str'),
             custom_domain=dict(type='str'),
+            custom_domain_target=dict(type='str'),
             storage_size_gb=dict(type='int'),
             https_redirect=dict(type='bool'),
             backups=dict(type='dict'),
